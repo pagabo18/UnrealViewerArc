@@ -311,7 +311,7 @@ namespace
 		return FAgentResult::Ok(Json);
 	}
 
-	FAgentResult Cmd_Inspect(const FJsonObject& Params, FAgentContext& Context)
+	FAgentResult Cmd_WidgetInspect(const FJsonObject& Params, FAgentContext& Context)
 	{
 		FAgentResult Error;
 		UWidgetBlueprint* WidgetBlueprint = RequireWidgetBlueprint(Params, Error);
@@ -1257,7 +1257,7 @@ namespace
 void RegisterWidgetCommands(FAgentCommandRegistry& Registry)
 {
 	Registry.Register(TEXT("widget.tree"), TEXT("Widget hierarchy with style fingerprints."), false, &Cmd_Tree);
-	Registry.Register(TEXT("widget.inspect"), TEXT("One widget's non-default properties, slot, events."), false, &Cmd_Inspect);
+	Registry.Register(TEXT("widget.inspect"), TEXT("One widget's non-default properties, slot, events."), false, &Cmd_WidgetInspect);
 	Registry.Register(TEXT("widget.clone"), TEXT("Deep-clone a widget subtree (style preserved) into a parent/after a sibling."), true, &Cmd_Clone);
 	Registry.Register(TEXT("widget.add"), TEXT("Add a new widget of a class under a parent."), true, &Cmd_Add);
 	Registry.Register(TEXT("widget.remove"), TEXT("Remove widgets (and their subtrees)."), true, &Cmd_Remove);
