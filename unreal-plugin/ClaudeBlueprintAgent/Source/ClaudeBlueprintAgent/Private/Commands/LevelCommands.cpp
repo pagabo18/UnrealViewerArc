@@ -1,6 +1,6 @@
 // level.* commands (read-only): the actors of the open level with their labels, tags, folders and transforms; one
 // actor's components and instances; and the ground under a list of points. Added for the world generator's audit
-// (CreatureRecon, 2026-10-30): the server had no way to see the level, only Blueprints and widgets.
+// (2026-10-30, procedural world audit): the server had no way to see the level, only Blueprints and widgets.
 #include "CommandHelpers.h"
 #include "Core/AgentCommandRegistry.h"
 

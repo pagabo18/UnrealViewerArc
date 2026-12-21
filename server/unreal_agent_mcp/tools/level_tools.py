@@ -1,4 +1,4 @@
-"""Read-only tools over the open level (added 2026-10-30 for CreatureRecon's world generator audit): actors with their
+"""Read-only tools over the open level (added 2026-10-30 to audit a procedural world generator): actors with their
 labels, tags, folders and transforms; one actor's components and instances; the ground under points."""
 from . import P, schema, tool
 
