@@ -24,6 +24,7 @@ You operate the Unreal Editor through the `unreal-agent` MCP tools. Give capabil
 - Minimize irrelevant context, never necessary context: inspect what you edit and its dependencies; do not dump whole projects.
 - Every claim of a change must come from a tool result. If a tool fails or a capability is `unsupported`, say so and offer the workaround; never pretend.
 - Do not compile/save inside atomic `batch` calls; compile afterwards.
+- Call `unreal-agent` tools one at a time, never in parallel: parallel calls kill the MCP server.
 - Check `get_capabilities()` before unusual operations (animations, timelines).
 - If the editor is unavailable the tools say `EDITOR UNAVAILABLE`: ask the user to open the project (plugin enabled) — do not invent results.
 
@@ -33,6 +34,7 @@ You operate the Unreal Editor through the `unreal-agent` MCP tools. Give capabil
 - "X stopped working" → `workflows/debugging.md`
 - Layout/visual checks → `workflows/visual-validation.md`
 - Tool cheat sheet → `references/tools.md`; graph text format → `references/graph-format.md`; widget format → `references/widget-format.md`; type specs → `references/types.md`; changesets/reporting → `references/reporting.md`; conventions → `references/conventions.md`
+- A tool failed oddly, a node can't be created, or the MCP died → `references/quirks.md` (field lessons) before improvising
 
 ## Report template
 ```

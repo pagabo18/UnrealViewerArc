@@ -66,5 +66,5 @@ class ToolRegistry:
 
 def build_registry() -> ToolRegistry:
     # Import order defines tool order in tools/list.
-    from . import discovery, inspect_tools, edit_blueprint, edit_graph, edit_widget, build, visual, meta  # noqa: F401
+    from . import discovery, inspect_tools, edit_blueprint, edit_graph, edit_widget, build, visual, level_tools, meta  # noqa: F401
     return ToolRegistry(list(_REGISTRY))

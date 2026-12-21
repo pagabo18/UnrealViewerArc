@@ -735,6 +735,51 @@ class FakePlugin:
             return {"asset": bp["path"], "broken": count}
         raise PluginError("BAD_REQUEST", "Provide 'pin' (break all) or 'from'+'to'.")
 
+    # level.* (read-only view of the open level) ----------------------------
+    _LEVEL = [
+        {"label": "Floor", "name": "StaticMeshActor_0", "class": "StaticMeshActor", "folder": "Env", "tags": ["Ground"],
+         "transform": {"location": ["0.0", "0.0", "0.0"], "rotation": ["0.0", "0.0", "0.0"], "scale": ["10.0", "10.0", "1.0"]}},
+        {"label": "Rocks", "name": "ScatterActor_0", "class": "ScatterActor", "folder": "Env/Scatter", "tags": [],
+         "transform": {"location": ["500.0", "0.0", "0.0"], "rotation": ["0.0", "90.0", "0.0"], "scale": ["1.0", "1.0", "1.0"]}},
+    ]
+
+    def cmd_level_actors(self, params):
+        rows = [a for a in self._LEVEL
+                if params.get("class", "") in a["class"] and params.get("label", "") in a["label"]
+                and (not params.get("tag") or params["tag"] in a["tags"]) and a["folder"].startswith(params.get("folder", ""))]
+        by_class = {}
+        for row in rows:
+            by_class[row["class"]] = by_class.get(row["class"], 0) + 1
+        offset = int(params.get("offset", 0))
+        page = rows[offset:offset + int(params.get("limit", 200))]
+        return {"level": "TestMap", "matched": len(rows), "offset": offset, "returned": len(page), "byClass": by_class, "actors": page}
+
+    def cmd_level_inspect_actor(self, params):
+        for a in self._LEVEL:
+            if params.get("actor") in (a["label"], a["name"]):
+                return dict(a, attachedTo="", attachedActors=0, instances=3 if a["class"] == "ScatterActor" else 0,
+                            components=[{"name": "Root", "class": "InstancedStaticMeshComponent", "parent": "", "mobility": "Static",
+                                         "mesh": "/Game/Env/SM_Rock.SM_Rock", "materials": ["/Game/Env/M_Rock.M_Rock"], "instances": 3}])
+        raise PluginError("NOT_FOUND", f"No actor '{params.get('actor')}' in the open level.")
+
+    def cmd_level_ground(self, params):
+        points = []
+        for x, y in params.get("points", []):
+            inside = abs(x) <= 1000 and abs(y) <= 1000
+            row = {"x": x, "y": y, "hit": inside}
+            if inside:
+                row.update(z=0.0, slopeDeg=0.0, actor="Floor", component="StaticMeshComponent")
+            points.append(row)
+        return {"level": "TestMap", "points": points}
+
+    def cmd_graph_set_property(self, params):
+        bp = self._bp(params.get("asset"))
+        _, _, node = self._node(bp, params.get("node"))
+        props = params.get("properties") or {}
+        node.setdefault("properties", {}).update(props)
+        self._record("graph.set_property", bp["path"])
+        return dict(node, set=sorted(props))
+
     def cmd_graph_set_pins(self, params):
         bp = self._bp(params["asset"])
         _, graph, node = self._node(bp, params["node"])
