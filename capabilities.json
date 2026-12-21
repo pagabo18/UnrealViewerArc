@@ -38,6 +38,6 @@
   "missing": {
     "CAP-BP-001": "Timeline node creation/editing",
     "CAP-UMG-017": "Widget animation keyframe editing",
-    "CAP-ED-003": "Level/actor instance editing (out of scope: Blueprint assets only)"
+    "CAP-ED-003": "Level/actor instance editing (reading the open level is supported: level_actors, inspect_actor, landscape_sample)"
   }
 }

@@ -24,3 +24,4 @@ void RegisterGraphCommands(FAgentCommandRegistry& Registry);
 void RegisterWidgetCommands(FAgentCommandRegistry& Registry);
 void RegisterBatchCommand(FAgentCommandRegistry& Registry);
 void RegisterEditorCommands(FAgentCommandRegistry& Registry);
+void RegisterLevelCommands(FAgentCommandRegistry& Registry);

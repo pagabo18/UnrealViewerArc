@@ -42,6 +42,7 @@ void FClaudeBlueprintAgentModule::StartupModule()
 	RegisterWidgetCommands(*Registry);
 	RegisterBatchCommand(*Registry);
 	RegisterEditorCommands(*Registry);
+	RegisterLevelCommands(*Registry);
 
 	ChangeTracker = MakeUnique<FAgentChangeTracker>();
 	Server = MakeUnique<FAgentServer>(*this);
@@ -65,7 +66,9 @@ void FClaudeBlueprintAgentModule::OnPostEngineInit()
 		FCoreDelegates::OnPostEngineInit.Remove(PostEngineInitHandle);
 		PostEngineInitHandle.Reset();
 	}
-	if (!GEditor)
+	// A cook or any other commandlet has GEditor too, but nobody to talk to; and with another editor
+	// holding the port the engine's HTTP listener logs an error that fails the cook.
+	if (!GEditor || IsRunningCommandlet())
 	{
 		return;
 	}

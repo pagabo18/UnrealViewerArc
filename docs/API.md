@@ -36,12 +36,16 @@ Asset references accept a package path (`/Game/UI/WBP_MainMenu`), an object path
 | `graph.delete_nodes` | yes | `nodes`, `reconnect` |
 | `graph.connect` / `graph.disconnect` | yes | `from`, `to`, `links`, `force` / `pin` |
 | `graph.set_pins` | yes | `node`, `pins`, `comment`, `x`, `y`, `enabled` |
+| `graph.set_property` | yes | `node`, `properties` {dotted path → text value}, for node properties that are not pins (an anim node's `Node.Sequence`) → node + `set`, `failed` |
 | `graph.replace_node` / `graph.clone_nodes` / `graph.local_variable` | yes | |
 | `widget.tree` / `widget.inspect` / `widget.animations` | | `root`, `styles`, `max_depth` / `widget`, `all` |
 | `widget.clone` | yes | `source`, `new_name`, `insert_after`/`insert_before`/`parent`+`index`, `properties`, `children`, `rename_children` |
 | `widget.add` / `widget.remove` / `widget.move` / `widget.set` / `widget.copy_style` | yes | |
 | `widget.bind_event` | yes | `widget`, `event`, `function`, `create_function`, `force` |
 | `widget.preview` / `widget.preview_diff` | | `width`, `height`, `image`, `path` → `layout`, `image` / `a`, `b`, `threshold` |
+| `level.actors` | | `class`, `label`, `tag`, `folder`, `box`, `limit`, `offset`, `transforms` → `level`, `matched`, `returned`, `byClass`, `actors` |
+| `level.inspect_actor` | | `actor` (label or name) → components with mesh, materials, instance counts |
+| `level.ground` | | `points` [[x,y]], `top`, `bottom` → per point `hit`, `z`, `slopeDeg`, `actor`, `component` |
 | `batch` | yes | `ops` [{cmd, params}], `atomic`, `stop_on_error`, `title` |
 
 Node JSON: `{guid, kind, class, title, member, member_class, pure, latent, x, y, comment, error, pins:[{id, name, dir, type, default, links:[{node, pin}], hidden, adv, parent}]}`.

@@ -1064,6 +1064,102 @@ namespace
 		return FAgentResult::Ok(Json);
 	}
 
+	/**
+	 * Resolve a dotted property path ("Node.Sequence") on a node: each step a property of the struct the previous one
+	 * named. Returns the leaf property and the address of the container that holds it, or null with the names that were
+	 * there to pick from.
+	 */
+	FProperty* ResolvePropertyPath(UObject* Object, const FString& Path, void*& OutContainer, FString& OutError)
+	{
+		TArray<FString> Steps;
+		Path.ParseIntoArray(Steps, TEXT("."), true);
+		const UStruct* Struct = Object->GetClass();
+		void* Container = Object;
+		for (int32 Index = 0; Index < Steps.Num(); ++Index)
+		{
+			FProperty* Property = FindFProperty<FProperty>(Struct, FName(*Steps[Index]));
+			if (!Property)
+			{
+				TArray<FString> Names;
+				for (TFieldIterator<FProperty> It(Struct); It; ++It)
+				{
+					Names.Add(It->GetName());
+				}
+				OutError = FString::Printf(TEXT("'%s' not found in %s. Available: %s"), *Steps[Index], *Struct->GetName(), *FString::Join(Names, TEXT(", ")));
+				return nullptr;
+			}
+			if (Index == Steps.Num() - 1)
+			{
+				OutContainer = Container;
+				return Property;
+			}
+			const FStructProperty* AsStruct = CastField<FStructProperty>(Property);
+			if (!AsStruct)
+			{
+				OutError = FString::Printf(TEXT("'%s' is not a struct, it has no '%s'."), *Steps[Index], *Steps[Index + 1]);
+				return nullptr;
+			}
+			Container = AsStruct->ContainerPtrToValuePtr<void>(Container);
+			Struct = AsStruct->Struct;
+		}
+		OutError = TEXT("Empty property path.");
+		return nullptr;
+	}
+
+	/** Set node properties that are not pins (an anim node's Sequence, a Blend Space...) by dotted path, as text. */
+	FAgentResult Cmd_SetProperty(const FJsonObject& Params, FAgentContext& Context)
+	{
+		FGraphTarget Target;
+		FAgentResult Error;
+		if (!ResolveTarget(Params, Target, Error, false)) { return Error; }
+		FString NodeRef;
+		if (!AgentCmd::RequireString(Params, TEXT("node"), NodeRef, Error)) { return Error; }
+		FString FindError;
+		UEdGraphNode* Node = AgentResolver::FindNode(Target.Blueprint, Target.Graph, NodeRef, FindError);
+		if (!Node) { return FAgentResult::NotFound(FindError); }
+		TSharedPtr<FJsonObject> Properties = AgentJson::GetObject(Params, TEXT("properties"));
+		if (!Properties.IsValid()) { return FAgentResult::BadRequest(TEXT("Provide 'properties' {\"Node.Sequence\": \"/Game/...\"}.")); }
+
+		const FScopedTransaction Transaction(AgentCmd::TransactionTitle(TEXT("Set node properties")));
+		Target.Blueprint->Modify();
+		Node->Modify();
+		TArray<FString> Failed;
+		TArray<FString> Set;
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Properties->Values)
+		{
+			void* Container = nullptr;
+			FString PathError;
+			FProperty* Property = ResolvePropertyPath(Node, Entry.Key, Container, PathError);
+			if (!Property)
+			{
+				Failed.Add(PathError);
+				continue;
+			}
+			FString Text;
+			if (!Entry.Value.IsValid() || !Entry.Value->TryGetString(Text))
+			{
+				Failed.Add(FString::Printf(TEXT("'%s': give the value as text"), *Entry.Key));
+				continue;
+			}
+			void* Value = Property->ContainerPtrToValuePtr<void>(Container);
+			if (!Property->ImportText_Direct(*Text, Value, Node, PPF_None))
+			{
+				Failed.Add(FString::Printf(TEXT("'%s': could not read '%s' as %s"), *Entry.Key, *Text, *Property->GetCPPType()));
+				continue;
+			}
+			FPropertyChangedEvent Changed(Property, EPropertyChangeType::ValueSet);
+			Node->PostEditChangeProperty(Changed);
+			Set.Add(Entry.Key);
+		}
+		Node->ReconstructNode();
+		FBlueprintEditorUtils::MarkBlueprintAsModified(Target.Blueprint);
+		AgentCmd::NoteEdit(Context, Target.Blueprint, TEXT("graph.set_property"));
+		TSharedRef<FJsonObject> Json = AgentGraph::SerializeNode(Node, true, false, true);
+		AgentJson::SetStringArray(*Json, TEXT("set"), Set);
+		if (Failed.Num() > 0) { AgentJson::SetStringArray(*Json, TEXT("failed"), Failed); }
+		return FAgentResult::Ok(Json);
+	}
+
 	FAgentResult Cmd_ReplaceNode(const FJsonObject& Params, FAgentContext& Context)
 	{
 		FGraphTarget Target;
@@ -1269,6 +1365,7 @@ void RegisterGraphCommands(FAgentCommandRegistry& Registry)
 	Registry.Register(TEXT("graph.connect"), TEXT("Connect pins: from/to 'GUID.Pin' or links[]."), true, &Cmd_Connect);
 	Registry.Register(TEXT("graph.disconnect"), TEXT("Break links: pin (all) or from+to."), true, &Cmd_Disconnect);
 	Registry.Register(TEXT("graph.set_pins"), TEXT("Set pin defaults / comment / position / enabled on a node."), true, &Cmd_SetPins);
+	Registry.Register(TEXT("graph.set_property"), TEXT("Set node properties that are not pins, by dotted path (an anim node's Node.Sequence)."), true, &Cmd_SetProperty);
 	Registry.Register(TEXT("graph.replace_node"), TEXT("Replace a node with a new one, migrating links."), true, &Cmd_ReplaceNode);
 	Registry.Register(TEXT("graph.clone_nodes"), TEXT("Duplicate nodes (keeps internal links)."), true, &Cmd_CloneNodes);
 	Registry.Register(TEXT("graph.local_variable"), TEXT("Add a local variable to a function graph."), true, &Cmd_LocalVariable);
